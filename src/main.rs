@@ -26,7 +26,7 @@ fn validar_nome(nome: &str, nomes_existentes: &[&str]) -> Result<(), Box<dyn Err
         return Err(Box::new(ValidationError::NonUniqueName));
     }
 
-    let regex = Regex::new(r"^[a-zA-Z\s]+$]").unwrap();
+    let regex = Regex::new(r"^[a-zA-Z\s]+$").unwrap();
     if !regex.is_match(nome) {
         return Err(Box::new(ValidationError::InvalidFormat));
     }
