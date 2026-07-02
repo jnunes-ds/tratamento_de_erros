@@ -17,7 +17,7 @@ impl<'a> Display for ValidationError<'a> {
 
 impl<'a> Error for ValidationError<'a> {}
 
-fn validar_nome<'a>(nome: &'a str, nomes_existentes: &[&str]) -> Result<(), Box<dyn Error>> {
+fn validar_nome(nome: &str, nomes_existentes: &[&str]) -> Result<(), Box<dyn Error>> {
     if nome.is_empty() {
         return Err(Box::new(ValidationError::EmptyName("O nome deve ser único.")));
     }
@@ -58,13 +58,13 @@ fn main() {
     match validar_nome("Alice", &nomes_existentes) {
         Ok(_) => println!("Nome válido"),
         Err(e) => {
-            match *e.downcast_ref::<ValidationError>().unwrap() {
-                ValidationError::EmptyName(e) => println!("Erro de validação: {}", e),
-                ValidationError::NonUniqueName(e) => {
-                    println!("Erro de validação: {}", e);
+            match e.downcast_ref::<ValidationError>().unwrap() {
+                ValidationError::EmptyName(err) => println!("Erro de validação: {}", err),
+                ValidationError::NonUniqueName(err) => {
+                    println!("Erro de validação: {}", err);
                     println!("Por favor, escolha um nome diferente.");
-                },
-                ValidationError::InvalidFormat(e) => println!("Erro de validação: {}", e),
+                }
+                ValidationError::InvalidFormat(err) => println!("Erro de validação: {}", err),
             }
         },
     }
