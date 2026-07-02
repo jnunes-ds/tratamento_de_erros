@@ -1,71 +1,65 @@
+use std::error;
 use std::error::Error;
+use std::fmt;
 use std::fmt::{Display, Formatter};
-use regex::Regex;
 
 #[derive(Debug)]
-enum ValidationError<'a> {
-    EmptyName(&'a str),
-    NonUniqueName(&'a str),
-    InvalidFormat(&'a str),
+enum ErroDeTransacao {
+    SaldoInsificiente { saldo_atual: f64, tentativa_saque: f64 },
+    ErroDeAutenticacao,
+    ErroDeRede,
 }
 
-impl<'a> Display for ValidationError<'a> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{:?}", self)
+impl Display for ErroDeTransacao {
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        match self {
+            ErroDeTransacao::SaldoInsificiente { saldo_atual, tentativa_saque } =>
+                write!(
+                    f,
+                    "Saldo insuficiente: saldo atual é {}, tentativa de saque é {}",
+                    saldo_atual,
+                    tentativa_saque
+                ),
+            ErroDeTransacao::ErroDeAutenticacao => {
+                write!(f, "Erro de autenticação: usuário não pôde ser autenticado")
+            }
+            ErroDeTransacao::ErroDeRede => {
+                write!(f, "Erro de rede: não foi possível conectar ao servidor")
+            }
+        }
     }
 }
 
-impl<'a> Error for ValidationError<'a> {}
+impl error::Error for ErroDeTransacao {}
 
-fn validar_nome(nome: &str, nomes_existentes: &[&str]) -> Result<(), Box<dyn Error>> {
-    if nome.is_empty() {
-        return Err(Box::new(ValidationError::EmptyName("O nome deve ser único.")));
+fn processar_transacao(valor: f64) -> Result<(), ErroDeTransacao> {
+    let saldo = 100.0;
+    if valor > saldo {
+        return Err(ErroDeTransacao::SaldoInsificiente { saldo_atual: saldo, tentativa_saque: valor })
     }
 
-    if nomes_existentes.contains(&nome) {
-        return Err(Box::new(ValidationError::NonUniqueName("O nome deve ser válido.")));
+    let autenticado = false;
+    if !autenticado {
+        return Err(ErroDeTransacao::ErroDeAutenticacao);
     }
-
-    let regex = Regex::new(r"^[a-zA-Z\s]+$").unwrap();
-    if !regex.is_match(nome) {
-        return Err(Box::new(ValidationError::InvalidFormat("O nome não pode ser vazio.")));
+    
+    let conexao_estabelecida = false;
+    if !conexao_estabelecida {
+        return Err(ErroDeTransacao::ErroDeRede);
     }
+    
     Ok(())
 }
 
 fn main() {
-    let nomes_existentes = vec!["Alice", "Bob"];
-    match validar_nome("Bob", &nomes_existentes) {
-        Ok(_) => println!("Nome válido"),
-        Err(e) => println!("Erro de validação: {}", e),
-    }
-
-    match validar_nome("", &nomes_existentes) {
-        Ok(_) => println!("Nome válido"),
-        Err(e) => println!("Erro de validação: {}", e),
-    }
-
-    match validar_nome("123 Denison", &nomes_existentes) {
-        Ok(_) => println!("Nome válido"),
-        Err(e) => println!("Erro de validação: {}", e),
-    }
-
-    match validar_nome("Denison", &nomes_existentes) {
-        Ok(_) => println!("Nome válido"),
-        Err(e) => println!("Erro de validação: {}", e),
-    }
-
-    match validar_nome("Alice", &nomes_existentes) {
-        Ok(_) => println!("Nome válido"),
+    match processar_transacao(200.0) { 
+        Ok(_) => println!("Transação processada com sucesso"),
         Err(e) => {
-            match e.downcast_ref::<ValidationError>().unwrap() {
-                ValidationError::EmptyName(err) => println!("Erro de validação: {}", err),
-                ValidationError::NonUniqueName(err) => {
-                    println!("Erro de validação: {}", err);
-                    println!("Por favor, escolha um nome diferente.");
-                }
-                ValidationError::InvalidFormat(err) => println!("Erro de validação: {}", err),
+            println!("Falha ao processar transação: {}", e);
+            
+            if let Some(source) = e.source() {
+                println!("Erro de origem: {:?}", source);
             }
-        },
+        }
     }
 }
