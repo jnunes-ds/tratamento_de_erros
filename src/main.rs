@@ -3,32 +3,32 @@ use std::fmt::{Display, Formatter};
 use regex::Regex;
 
 #[derive(Debug)]
-enum ValidationError {
-    EmptyName,
-    NonUniqueName,
-    InvalidFormat,
+enum ValidationError<'a> {
+    EmptyName(&'a str),
+    NonUniqueName(&'a str),
+    InvalidFormat(&'a str),
 }
 
-impl Display for ValidationError {
+impl<'a> Display for ValidationError<'a> {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         write!(f, "{:?}", self)
     }
 }
 
-impl Error for ValidationError {}
+impl<'a> Error for ValidationError<'a> {}
 
-fn validar_nome(nome: &str, nomes_existentes: &[&str]) -> Result<(), Box<dyn Error>> {
+fn validar_nome<'a>(nome: &'a str, nomes_existentes: &[&str]) -> Result<(), Box<dyn Error>> {
     if nome.is_empty() {
-        return Err(Box::new(ValidationError::EmptyName));
+        return Err(Box::new(ValidationError::EmptyName("O nome deve ser único.")));
     }
 
     if nomes_existentes.contains(&nome) {
-        return Err(Box::new(ValidationError::NonUniqueName));
+        return Err(Box::new(ValidationError::NonUniqueName("O nome deve ser válido.")));
     }
 
     let regex = Regex::new(r"^[a-zA-Z\s]+$").unwrap();
     if !regex.is_match(nome) {
-        return Err(Box::new(ValidationError::InvalidFormat));
+        return Err(Box::new(ValidationError::InvalidFormat("O nome não pode ser vazio.")));
     }
     Ok(())
 }
@@ -59,12 +59,12 @@ fn main() {
         Ok(_) => println!("Nome válido"),
         Err(e) => {
             match *e.downcast_ref::<ValidationError>().unwrap() {
-                ValidationError::EmptyName => println!("Erro de validação: o nome está vazio"),
-                ValidationError::NonUniqueName => {
-                    println!("Erro de validação: o nome não é único");
+                ValidationError::EmptyName(e) => println!("Erro de validação: {}", e),
+                ValidationError::NonUniqueName(e) => {
+                    println!("Erro de validação: {}", e);
                     println!("Por favor, escolha um nome diferente.");
                 },
-                ValidationError::InvalidFormat => println!("Erro de validação: o formato do nome é inválido"),
+                ValidationError::InvalidFormat(e) => println!("Erro de validação: {}", e),
             }
         },
     }
